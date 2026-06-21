@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hambalyo - Wedding Message Wall</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['"Inter"', 'sans-serif'],
+                    },
+                    colors: {
+                        burgundy: {
+                            light: '#913b46',
+                            DEFAULT: '#722F37', // Wine/Burgundy accent
+                            dark: '#542027',
+                        },
+                        gold: {
+                            light: '#d6b876',
+                            DEFAULT: '#C5A059', // Soft Gold
+                            dark: '#ab8845',
+                        },
+                        ivory: {
+                            DEFAULT: '#FCFBF8', // Warm background
+                            dark: '#f0ece1',
+                        }
+                    },
+                    boxShadow: {
+                        'stationery': '0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 0 3px rgba(0,0,0,0.02)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar for an elegant feel */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FCFBF8;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d1d5db;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9ca3af;
+        }
+        body {
+            background-color: #FCFBF8;
+            background-image: radial-gradient(#f0ece1 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        
+        /* Smooth fade-in for new cards */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-enter {
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        /* Custom radio button styling fallback */
+        input[type="radio"]:checked + span {
+            background-color: #C5A059;
+            color: white;
+            border-color: #C5A059;
+        }
+    </style>
+</head>
+<body class="font-sans text-gray-800 min-h-screen flex flex-col relative">
+
+    <!-- Navigation / Header area -->
+    <header class="w-full pt-12 pb-8 px-6 text-center z-10 relative">
+        <div class="max-w-4xl mx-auto">
+            <!-- Decorative SVG Floral Element -->
+            <svg class="mx-auto h-12 w-12 text-gold mb-4 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22c4.97-4.97 4.97-11.03 0-16-4.97 4.97-4.97 11.03 0 16z"/>
+                <path d="M12 6c2.5-2.5 6-2.5 8 0s2.5 6 0 8"/>
+                <path d="M12 6c-2.5-2.5-6-2.5-8 0s-2.5 6 0 8"/>
+            </svg>
+            <h1 class="font-serif text-5xl md:text-6xl text-burgundy mb-4 tracking-wide">Hambalyo</h1>
+            <p class="font-serif text-lg md:text-xl text-gray-600 italic">Leave a message for the happy couple</p>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 flex flex-col lg:flex-row gap-10">
+        
+        <!-- Left Column: Form -->
+        <div class="w-full lg:w-1/3 lg:sticky lg:top-8 h-fit">
+            <div class="bg-white rounded-2xl p-8 shadow-stationery border border-ivory-dark relative overflow-hidden">
+                <!-- Subtle corner decoration -->
+                <div class="absolute top-0 right-0 w-16 h-16 bg-gold opacity-10 rounded-bl-full"></div>
+                
+                <h2 class="font-serif text-2xl text-burgundy mb-6">Sign the Guestbook</h2>
+                
+                <form id="messageForm" class="space-y-6">
+                    <!-- Name Input -->
+                    <div>
+                        <label for="guestName" class="block text-sm font-medium text-gray-700 mb-1">Your Name</label>
+                        <input type="text" id="guestName" required
+                            class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-gold focus:border-transparent transition-all outline-none bg-gray-50 focus:bg-white placeholder-gray-400"
+                            placeholder="e.g. Ahmed Ali">
+                    </div>
+
+                    <!-- Relationship Tags -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Relationship to Couple</label>
+                        <div class="flex flex-wrap gap-2" id="relationshipGroup">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="relationship" value="Waalid" class="sr-only" required>
+                                <span class="block px-4 py-1.5 text-sm border border-gold text-gold rounded-full hover:bg-gold/10 transition-colors">Waalid</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="relationship" value="Walal" class="sr-only">
+                                <span class="block px-4 py-1.5 text-sm border border-gold text-gold rounded-full hover:bg-gold/10 transition-colors">Walal</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="relationship" value="Saaxib" class="sr-only">
+                                <span class="block px-4 py-1.5 text-sm border border-gold text-gold rounded-full hover:bg-gold/10 transition-colors">Saaxib</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="relationship" value="Xiriir" class="sr-only">
+                                <span class="block px-4 py-1.5 text-sm border border-gold text-gold rounded-full hover:bg-gold/10 transition-colors">Xiriir</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="relationship" value="Macallin" class="sr-only">
+                                <span class="block px-4 py-1.5 text-sm border border-gold text-gold rounded-full hover:bg-gold/10 transition-colors">Macallin</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="relationship" value="Jaar" class="sr-only">
+                                <span class="block px-4 py-1.5 text-sm border border-gold text-gold rounded-full hover:bg-gold/10 transition-colors">Jaar</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Message Input -->
+                    <div>
+                        <label for="guestMessage" class="block text-sm font-medium text-gray-700 mb-1">Your Message</label>
+                        <textarea id="guestMessage" rows="4" required
+                            class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-gold focus:border-transparent transition-all outline-none bg-gray-50 focus:bg-white resize-none placeholder-gray-400"
+                            placeholder="Write your wishes here..."></textarea>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="submitBtn"
+                        class="w-full bg-burgundy hover:bg-burgundy-dark text-white font-serif text-lg py-3 px-6 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center">
+                        <span id="btnText">Post Message</span>
+                        <svg id="btnSpinner" class="hidden animate-spin ml-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column: Messages Wall -->
+        <div class="w-full lg:w-2/3">
+            <div id="loadingState" class="flex flex-col items-center justify-center h-64 opacity-70">
+                <svg class="animate-spin h-8 w-8 text-gold mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="font-serif text-gray-500 italic">Preparing the guestbook...</p>
+            </div>
+
+            <div id="emptyState" class="hidden flex flex-col items-center justify-center h-64 text-center px-4">
+                <p class="font-serif text-xl text-gray-400 mb-2">The guestbook is waiting for its first note.</p>
+                <p class="text-sm text-gray-400">Be the first to leave a message!</p>
+            </div>
+
+            <!-- Messages Grid -->
+            <div id="messagesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6 auto-rows-max">
+                <!-- Cards will be injected here via JS -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal for errors/messages (Replacing alert) -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-gray-900 text-white px-6 py-3 rounded-lg shadow-lg transform transition-transform duration-300 translate-y-24 opacity-0 z-50">
+        <span id="toastMsg"></span>
+    </div>
+
+    <!-- Firebase & App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp, query } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global config provided by environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'hambalyo-default-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            // Mock config to prevent errors if running outside immersive
+            apiKey: "mock-key", projectId: "mock-project" 
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // DOM Elements
+        const form = document.getElementById('messageForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const btnText = document.getElementById('btnText');
+        const btnSpinner = document.getElementById('btnSpinner');
+        const messagesGrid = document.getElementById('messagesGrid');
+        const loadingState = document.getElementById('loadingState');
+        const emptyState = document.getElementById('emptyState');
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toastMsg');
+
+        let currentUser = null;
+        let isSubmitting = false;
+
+        // Custom Toast notification
+        function showToast(message, isError = false) {
+            toastMsg.textContent = message;
+            toast.className = `fixed bottom-6 right-6 px-6 py-3 rounded-lg shadow-xl transform transition-all duration-300 z-50 font-sans text-sm ${isError ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-white text-gray-800 border border-gray-200'}`;
+            
+            // Slide in
+            setTimeout(() => {
+                toast.classList.remove('translate-y-24', 'opacity-0');
+            }, 10);
+
+            // Slide out
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        // Initialize Authentication
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                loadMessages();
+            } catch (error) {
+                console.error("Auth Error:", error);
+                showToast("Failed to connect. Please try refreshing.", true);
+                loadingState.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.innerHTML = `<p class="text-red-500">Could not connect to the guestbook.</p>`;
+            }
+        }
+
+        // Helper to format date nicely
+        function timeAgo(date) {
+            if (!date) return 'Just now';
+            const seconds = Math.floor((new Date() - date) / 1000);
+            
+            let interval = seconds / 31536000;
+            if (interval > 1) return Math.floor(interval) + " years ago";
+            interval = seconds / 2592000;
+            if (interval > 1) return Math.floor(interval) + " months ago";
+            interval = seconds / 86400;
+            if (interval > 1) return Math.floor(interval) + " days ago";
+            interval = seconds / 3600;
+            if (interval > 1) return Math.floor(interval) + " hours ago";
+            interval = seconds / 60;
+            if (interval > 1) return Math.floor(interval) + " mins ago";
+            return "Just now";
+        }
+
+        // Load Messages Real-time
+        function loadMessages() {
+            if (!currentUser) return;
+
+            const messagesRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
+            
+            // Using basic query without orderBy to comply with RULE 2
+            const q = query(messagesRef);
+
+            onSnapshot(q, (snapshot) => {
+                loadingState.classList.add('hidden');
+                
+                const messages = [];
+                snapshot.forEach((doc) => {
+                    const data = doc.data();
+                    messages.push({
+                        id: doc.id,
+                        ...data,
+                        // Fallback to local time if serverTimestamp is pending
+                        timestampVal: data.timestamp ? data.timestamp.toMillis() : Date.now()
+                    });
+                });
+
+                // Sort in memory (newest first)
+                messages.sort((a, b) => b.timestampVal - a.timestampVal);
+
+                renderMessages(messages);
+            }, (error) => {
+                console.error("Firestore error:", error);
+                showToast("Error loading messages.", true);
+            });
+        }
+
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag])
+            );
+        }
+
+        function renderMessages(messages) {
+            messagesGrid.innerHTML = '';
+            
+            if (messages.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            
+            emptyState.classList.add('hidden');
+
+            messages.forEach((msg, index) => {
+                const dateObj = msg.timestamp ? msg.timestamp.toDate() : new Date();
+                const timeString = timeAgo(dateObj);
+                
+                // Add staggered animation delay based on index (up to 5 to prevent long waits on huge lists)
+                const animationDelay = Math.min(index * 0.1, 0.5);
+
+                const card = document.createElement('div');
+                card.className = `bg-white p-6 rounded-xl shadow-stationery border border-ivory-dark card-enter flex flex-col h-full`;
+                card.style.animationDelay = `${animationDelay}s`;
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h3 class="font-serif text-xl text-burgundy font-semibold truncate flex-1" title="${escapeHTML(msg.name)}">
+                            ${escapeHTML(msg.name)}
+                        </h3>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border border-gold text-gold-dark bg-gold/5 whitespace-nowrap">
+                            ${escapeHTML(msg.relationship)}
+                        </span>
+                    </div>
+                    <p class="font-sans text-gray-700 leading-relaxed whitespace-pre-wrap flex-grow text-sm sm:text-base">${escapeHTML(msg.message)}</p>
+                    <div class="mt-6 pt-4 border-t border-gray-100 flex items-center justify-between">
+                        <span class="text-xs text-gray-400 font-medium">${timeString}</span>
+                        <!-- Small decorative element -->
+                        <svg class="w-4 h-4 text-gray-200" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                    </div>
+                `;
+                messagesGrid.appendChild(card);
+            });
+        }
+
+        // Trigger celebration animation
+        function fireConfetti() {
+            var duration = 3000;
+            var end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#722F37', '#C5A059', '#FFFFFF']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#722F37', '#C5A059', '#FFFFFF']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        // Handle Form Submission
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isSubmitting || !currentUser) return;
+
+            const name = document.getElementById('guestName').value.trim();
+            const message = document.getElementById('guestMessage').value.trim();
+            const relationshipInput = document.querySelector('input[name="relationship"]:checked');
+
+            if (!name || !message || !relationshipInput) {
+                showToast("Please fill out all fields.", true);
+                return;
+            }
+
+            isSubmitting = true;
+            submitBtn.disabled = true;
+            btnText.classList.add('hidden');
+            btnSpinner.classList.remove('hidden');
+
+            try {
+                const messagesRef = collection(db, 'artifacts', appId, 'public', 'data', 'messages');
+                await addDoc(messagesRef, {
+                    name: name,
+                    relationship: relationshipInput.value,
+                    message: message,
+                    timestamp: serverTimestamp(),
+                    userId: currentUser.uid // Store author ID securely
+                });
+
+                // Reset form
+                form.reset();
+                showToast("Your message was successfully posted!");
+                
+                // Fire beautiful confetti
+                fireConfetti();
+                
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                showToast("Failed to post message. Try again.", true);
+            } finally {
+                isSubmitting = false;
+                submitBtn.disabled = false;
+                btnText.classList.remove('hidden');
+                btnSpinner.classList.add('hidden');
+            }
+        });
+
+        // Initialize the app when ready
+        window.addEventListener('DOMContentLoaded', initAuth);
+
+    </script>
+</body>
+</html>
